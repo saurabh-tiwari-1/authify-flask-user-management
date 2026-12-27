@@ -19,13 +19,29 @@ from werkzeug.security import (
 )
 
 
-# Initialize Flask application
+# Load local environment variables before application configuration.
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Initialize Flask application.
 app = Flask(__name__)
 
-# Secret key for session management
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "development-only-change-this-secret"
+# Do not fall back to a predictable signing key. Without this value, Flask
+# sessions cannot be trusted, so fail fast instead of silently using a default.
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key:
+    raise RuntimeError(
+        "SECRET_KEY is not configured. Set it in the environment or .env file."
+    )
+
+app.config.update(
+    SECRET_KEY=secret_key,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv(
+        "SESSION_COOKIE_SECURE", "0"
+    ).strip().lower() in {"1", "true", "yes"},
 )
 
 
